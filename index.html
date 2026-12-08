@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金融非结构化数据的 NLP 处理路径</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --paper:#f7f4ee;
+    --card:#fffdf9;
+    --ink:#1a262c;
+    --ink2:#48585f;
+    --ink3:#7e8c92;
+    --line:#e3dccd;
+    --line2:#efe9dc;
+    --teal:#0e6b62;
+    --teal-soft:#e5efed;
+    --amber:#b0742a;
+    --amber-soft:#f8ecdd;
+    --red:#9c3b31;
+    --red-soft:#f8e8e5;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-weight:400;
+    line-height:1.7;
+    font-size:15px;
+    letter-spacing:.01em;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 28px 80px;}
+
+  /* ---------- 报头 ---------- */
+  .masthead{padding:64px 0 28px;border-bottom:1px solid var(--line);}
+  .eyebrow{
+    display:inline-block;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--teal);font-weight:500;margin-bottom:18px;
+  }
+  h1{
+    font-family:"Noto Serif SC",Georgia,serif;font-weight:900;
+    font-size:clamp(30px,4.4vw,46px);line-height:1.24;margin:0 0 14px;letter-spacing:-.01em;
+  }
+  h1 em{font-style:normal;color:var(--teal);}
+  .standfirst{
+    font-size:16px;color:var(--ink2);max-width:640px;margin:0 0 22px;line-height:1.75;font-weight:300;
+  }
+  .metaline{
+    display:flex;flex-wrap:wrap;gap:22px;font-size:12px;color:var(--ink3);letter-spacing:.06em;
+  }
+  .metaline span{display:inline-block;}
+
+  /* ---------- 章节 ---------- */
+  section{padding-top:58px;}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px;}
+  .sec-num{
+    font-family:"Noto Serif SC",Georgia,serif;font-size:13px;font-weight:700;color:var(--amber);
+    letter-spacing:.1em;
+  }
+  h2{
+    font-family:"Noto Serif SC",Georgia,serif;font-weight:700;
+    font-size:clamp(20px,2.4vw,26px);margin:0;letter-spacing:0;
+  }
+  .sec-sub{font-size:13px;color:var(--ink3);margin:6px 0 26px;font-weight:300;}
+
+  /* ---------- 顶部流程带 ---------- */
+  .ribbon{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+    background:var(--card);border:1px solid var(--line);border-radius:3px;
+    padding:14px 16px;margin-bottom:24px;
+  }
+  .chip{
+    display:flex;align-items:center;gap:7px;
+    font-size:12.5px;color:var(--ink2);padding:4px 10px;border-radius:2px;background:#f4efe4;
+    white-space:nowrap;
+  }
+  .chip b{color:var(--teal);font-family:"Noto Serif SC",serif;font-size:11px;font-weight:700;}
+  .arrow{color:#c9c0ae;font-size:12px;line-height:1;}
+
+  /* ---------- 步骤卡 ---------- */
+  .steps{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);}
+  .step{background:var(--card);padding:22px 22px 20px;}
+  .step-top{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+  .step-idx{
+    font-family:"Noto Serif SC",serif;font-weight:900;font-size:19px;color:#d9ceb8;line-height:1;
+  }
+  .step h3{font-size:15px;margin:0;font-weight:700;letter-spacing:.01em;}
+  .step .purpose{font-size:12.5px;color:var(--amber);margin:0 0 10px;font-weight:400;}
+  .step ul{margin:0;padding-left:0;list-style:none;}
+  .step li{
+    font-size:13px;color:var(--ink2);line-height:1.66;padding-left:12px;position:relative;margin-bottom:4px;
+  }
+  .step li::before{
+    content:"";position:absolute;left:0;top:9px;width:4px;height:4px;background:#cbbfa6;border-radius:50%;
+  }
+  .step li b{color:var(--ink);font-weight:500;}
+  .code{
+    font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;background:#f2eee3;
+    padding:1px 4px;border-radius:2px;color:var(--teal);
+  }
+
+  /* ---------- 四类数据 ---------- */
+  .grid4{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .dcard{
+    background:var(--card);border:1px solid var(--line);border-top:2px solid var(--teal);
+    padding:22px 22px 18px;border-radius:2px;
+  }
+  .dcard h3{
+    font-family:"Noto Serif SC",serif;font-size:17px;font-weight:700;margin:0 0 2px;
+  }
+  .dcard .tagline{font-size:12px;color:var(--ink3);margin:0 0 16px;letter-spacing:.03em;}
+  .row{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:9px 0;border-top:1px dashed var(--line2);}
+  .row:first-of-type{border-top:none;}
+  .row .k{
+    font-size:11px;color:var(--ink3);letter-spacing:.08em;padding-top:3px;line-height:1.5;
+  }
+  .row .v{font-size:13px;color:var(--ink2);line-height:1.68;}
+  .row .v strong{color:var(--ink);font-weight:500;}
+  .row .v .hot{color:var(--red);font-weight:500;}
+
+  /* ---------- 模型阶梯 ---------- */
+  .ladder{border:1px solid var(--line);background:var(--card);}
+  .lrow{display:grid;grid-template-columns:150px 1fr 132px;gap:20px;padding:18px 22px;border-bottom:1px solid var(--line2);align-items:center;}
+  .lrow:last-child{border-bottom:none;}
+  .lname{font-size:13.5px;font-weight:700;}
+  .lname small{display:block;font-weight:400;font-size:11px;color:var(--ink3);letter-spacing:.04em;margin-top:2px;}
+  .ldesc{font-size:12.8px;color:var(--ink2);line-height:1.65;}
+  .bars{display:flex;flex-direction:column;gap:5px;}
+  .barline{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--ink3);letter-spacing:.05em;}
+  .track{flex:1;height:5px;background:#ece5d5;border-radius:3px;overflow:hidden;}
+  .fill{height:100%;border-radius:3px;display:block;}
+  .f-cost{background:#c8b18d;}
+  .f-eff{background:var(--teal);}
+
+  /* ---------- 坑 ---------- */
+  .pit{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);}
+  .pitrow{background:var(--card);display:grid;grid-template-columns:38px 1fr;gap:4px;padding:20px 22px;}
+  .pitnum{
+    font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;color:#e0d6c2;line-height:1.1;
+  }
+  .pitbody h4{margin:0 0 5px;font-size:14px;font-weight:700;}
+  .pitbody p{margin:0;font-size:13px;color:var(--ink2);line-height:1.7;}
+  .pitbody p .lbl{color:var(--red);font-weight:500;}
+  .pitbody p .fix{color:var(--teal);font-weight:500;}
+
+  /* ---------- MVP ---------- */
+  .mvp{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .mcard{background:var(--teal-soft);border:1px solid #cfe0dc;padding:20px;border-radius:2px;}
+  .mcard .day{
+    font-size:11px;letter-spacing:.16em;color:var(--teal);font-weight:500;display:block;margin-bottom:8px;
+  }
+  .mcard h4{margin:0 0 8px;font-size:14px;font-weight:700;}
+  .mcard p{margin:0;font-size:12.8px;color:var(--ink2);line-height:1.7;}
+
+  /* ---------- 收尾 ---------- */
+  .closing{
+    margin-top:58px;padding:30px 32px;background:var(--ink);color:#eae3d4;border-radius:3px;
+  }
+  .closing .eyebrow2{font-size:11px;letter-spacing:.2em;color:#8fb8b1;display:block;margin-bottom:12px;}
+  .closing p{margin:0;font-size:15px;line-height:1.85;font-weight:300;font-family:"Noto Serif SC",serif;}
+  .closing p b{color:#fff;font-weight:700;}
+  footer{margin-top:26px;font-size:11.5px;color:var(--ink3);line-height:1.8;letter-spacing:.02em;}
+
+  @media (max-width:820px){
+    .wrap{padding:0 18px 60px;}
+    .steps,.grid4,.mvp{grid-template-columns:1fr;}
+    .lrow{grid-template-columns:1fr;gap:10px;}
+    .masthead{padding-top:44px;}
+    .row{grid-template-columns:1fr;gap:2px;}
+    .row .k{padding-top:0;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== 报头 ===== -->
+  <header class="masthead">
+    <span class="eyebrow">NLP · 金融非结构化数据</span>
+    <h1>从一段文本，<br>到一个<em>可用因子</em></h1>
+    <p class="standfirst">新闻情绪、财报文本、公告事件，本质上不是三个问题，而是同一条流水线上三种不同的输入端。真正决定成败的不是模型选型，是标注口径、时间对齐和评估方式。</p>
+    <div class="metaline">
+      <span>六阶段主干</span>
+      <span>四类数据分叉</span>
+      <span>模型阶梯</span>
+      <span>五个高频陷阱</span>
+    </div>
+  </header>
+
+  <!-- ===== 01 主干 ===== -->
+  <section>
+    <div class="sec-head"><span class="sec-num">01</span><h2>主干流水线</h2></div>
+    <p class="sec-sub">无论数据形态如何，落地动作都是这六步；漏掉任何一步，后面都会返工。</p>
+
+    <div class="ribbon">
+      <span class="chip"><b>01</b><span>采集入库</span></span><span class="arrow">→</span>
+      <span class="chip"><b>02</b><span>清洗去重</span></span><span class="arrow">→</span>
+      <span class="chip"><b>03</b><span>结构化与打标</span></span><span class="arrow">→</span>
+      <span class="chip"><b>04</b><span>表示与特征</span></span><span class="arrow">→</span>
+      <span class="chip"><b>05</b><span>建模</span></span><span class="arrow">→</span>
+      <span class="chip"><b>06</b><span>评估与监控</span></span>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-top"><span class="step-idx">01</span><h3>采集入库</h3></div>
+        <p class="purpose">最容易被低估，却决定 80% 上限</p>
+        <ul>
+          <li>公告走交易所 / 巨潮 / Wind，<b>拿原始发布时间</b>，不是抓取时间</li>
+          <li>新闻按源分表存，保留 <b>URL、媒体、首发/转载标记</b></li>
+          <li>必须落 <b>as-of 快照</b>：T 日只知道 T 日及以前的信息</li>
+        </ul>
+      </div>
+      <div class="step">
+        <div class="step-top"><span class="step-idx">02</span><h3>清洗与去重</h3></div>
+        <p class="purpose">中文财经文本的脏是结构性的</p>
+        <ul>
+          <li>HTML 转正文，剥页眉页脚、免责声明、"相关阅读"</li>
+          <li>同一事件 <span class="code">SimHash</span> + 事件聚类去重，否则热度因子被转载量污染</li>
+          <li>繁简、全半角、数字单位统一；分句后再进模型</li>
+        </ul>
+      </div>
+      <div class="step">
+        <div class="step-top"><span class="step-idx">03</span><h3>结构化与打标</h3></div>
+        <p class="purpose">标签体系比算法重要一个量级</p>
+        <ul>
+          <li>优先用<b>客观标签</b>（事件类型、金额、比例），情绪标签排后面</li>
+          <li>冷启动：规则/词典生成银标签 → LLM 辅助打标 → 人工抽检 200 条</li>
+          <li>双人标注 <span class="code">Kappa &lt; 0.6</span> 说明口径本身有问题，先改口径再训模型</li>
+        </ul>
+      </div>
+      <div class="step">
+        <div class="step-top"><span class="step-idx">04</span><h3>表示与特征</h3></div>
+        <p class="purpose">聚合方式常常比单篇打分更值钱</p>
+        <ul>
+          <li>单篇 → 按标的按日聚合：<b>均值、覆盖数、极性方差（分歧度）</b></li>
+          <li>用<b>相对自身历史的 z-score</b>，别用绝对水平</li>
+          <li>长文档先分节（MD&amp;A / 风险因素 / 附注），分节后再聚合回文档</li>
+        </ul>
+      </div>
+      <div class="step">
+        <div class="step-top"><span class="step-idx">05</span><h3>建模</h3></div>
+        <p class="purpose">从便宜到贵，别一上来就上大模型</p>
+        <ul>
+          <li>基线必须是<b>词典 + 规则</b>，否则无法判断复杂模型是否真的贡献增量</li>
+          <li>信息抽取类（公告要素）用<b>模板 + 正则</b>往往打败通用模型</li>
+          <li>LLM 定位在<b>冷启动打标 + 长尾覆盖</b>，稳定后蒸馏回小模型</li>
+        </ul>
+      </div>
+      <div class="step">
+        <div class="step-top"><span class="step-idx">06</span><h3>评估与监控</h3></div>
+        <p class="purpose">分类指标好看，不等于因子有效</p>
+        <ul>
+          <li>看 <span class="code">RankIC</span>、分层收益单调性、事件窗 <span class="code">CAR</span> 的 t 值</li>
+          <li>不平衡场景看 <b>PR-AUC</b>，不要用 ROC-AUC 自我安慰</li>
+          <li>监控：上游断源、标签漂移、模型/prompt 版本、样本外衰减</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 02 分叉 ===== -->
+  <section>
+    <div class="sec-head"><span class="sec-num">02</span><h2>四类数据的处理分叉</h2></div>
+    <p class="sec-sub">同一条流水线，但难点、首选方法、评估口径完全不同，不能套同一套模板。</p>
+
+    <div class="grid4">
+
+      <div class="dcard">
+        <h3>新闻舆情</h3>
+        <p class="tagline">高频、噪声大、衰减快</p>
+        <div class="row"><span class="k">难点</span><span class="v">转载导致重复计数；标题党；行业词极性漂移（"负债"在中性描述里不是负面）；发布时间与交易时段错位</span></div>
+        <div class="row"><span class="k">做法</span><span class="v">句级打分 → 按标的聚合 → 滚动窗口。给源设权重，区分<b>首发</b>与<b>转载</b>；盘后消息归入 T+1</span></div>
+        <div class="row"><span class="k">特征</span><span class="v">极性分、情绪强度、覆盖量异常（相对 20 日均值）、多源<b>分歧度</b></span></div>
+        <div class="row"><span class="k">评估</span><span class="v">与未来 1/5 日收益的 <span class="hot">RankIC</span>、分组单调性；半衰期通常只有 1–3 天</span></div>
+      </div>
+
+      <div class="dcard">
+        <h3>财报文本</h3>
+        <p class="tagline">超长、模板化、增量信息藏在措辞里</p>
+        <div class="row"><span class="k">原则</span><span class="v"><b>数字优先</b>：结构化字段（XBRL/财务表）直接取，文本只负责解释"为什么"和"是否可持续"</span></div>
+        <div class="row"><span class="k">做法</span><span class="v">按章节切分（MD&amp;A、风险因素、附注），分节打分再聚合；中文需把 Loughran-McDonald 词典做本地化改造</span></div>
+        <div class="row"><span class="k">特征</span><span class="v">语气分、可读性（句长/术语密度）、<b>同比文本相似度</b>（越高=信息增量越低）、风险词密度、模糊限定词比例（"可能""预计"）</span></div>
+        <div class="row"><span class="k">评估</span><span class="v">财报公告日窗口 <span class="hot">CAR</span>、与后续业绩修正/分析师下修的相关性</span></div>
+      </div>
+
+      <div class="dcard">
+        <h3>公告事件</h3>
+        <p class="tagline">模板化程度高，是最容易做出成果的一类</p>
+        <div class="row"><span class="k">难点</span><span class="v">类型长尾；极性依赖情境（回购偏正、减持偏负、定增看用途与折价）；同一公司可能同期多事件</span></div>
+        <div class="row"><span class="k">做法</span><span class="v">两级：<b>标题分类</b>（关键词+正则覆盖八成）→ <b>要素抽取</b>（金额、比例、期限、对手方、是否关联交易）→ 落成事件表 <span class="code">entity, type, date, amount</span></span></div>
+        <div class="row"><span class="k">特征</span><span class="v">事件类型 one-hot、金额/市值、历史同类事件频次、事件组合特征</span></div>
+        <div class="row"><span class="k">评估</span><span class="v">事件研究法 <span class="hot">CAR[-1,+5]</span>、按类型分别看 PR-AUC；极端不平衡时精确率优先</span></div>
+      </div>
+
+      <div class="dcard">
+        <h3>其他非结构化</h3>
+        <p class="tagline">研报、电话会、投诉与社媒</p>
+        <div class="row"><span class="k">电话会</span><span class="v"><b>Q&amp;A 段信息量大于陈述段</b>：答非所问、回避度、回答长度骤降、语气变化都在这里</span></div>
+        <div class="row"><span class="k">研报</span><span class="v">评级与目标价<b>调整方向</b>比绝对水平有用；措辞变化（"推荐"→"增持"）需要单独建映射表</span></div>
+        <div class="row"><span class="k">客诉</span><span class="v">主题聚类 + 突增检测，做的是风险预警而非情绪预测，阈值和告警链路才是交付物</span></div>
+        <div class="row"><span class="k">共性</span><span class="v">都服从<b>变化量优于水平值</b>这条规律</span></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== 03 模型阶梯 ===== -->
+  <section>
+    <div class="sec-head"><span class="sec-num">03</span><h2>模型选型：一条成本递增的阶梯</h2></div>
+    <p class="sec-sub">每一级都要能回答"比上一级多带来了什么"，否则就是在堆工具。</p>
+
+    <div class="ladder">
+      <div class="lrow">
+        <div class="lname">L0 词典 + 规则<small>BASELINE</small></div>
+        <div class="ldesc">财经情感词典 + 否定词/程度副词表 + 正则模板。上线快、完全可解释、能直接给业务方看命中的原文片段。歧义和反讽处理不了，召回偏低。</div>
+        <div class="bars">
+          <div class="barline"><span>成本</span><span class="track"><span class="fill f-cost" style="width:14%"></span></span></div>
+          <div class="barline"><span>效果</span><span class="track"><span class="fill f-eff" style="width:45%"></span></span></div>
+        </div>
+      </div>
+      <div class="lrow">
+        <div class="lname">L1 TF-IDF + 树模型<small>LightGBM / LR</small></div>
+        <div class="ldesc">几千条标注就能跑，训练秒级，特征重要性可直接解释。事件分类、公告类型识别的主力，通常是性价比最高的一层。</div>
+        <div class="bars">
+          <div class="barline"><span>成本</span><span class="track"><span class="fill f-cost" style="width:34%"></span></span></div>
+          <div class="barline"><span>效果</span><span class="track"><span class="fill f-eff" style="width:66%"></span></span></div>
+        </div>
+      </div>
+      <div class="lrow">
+        <div class="lname">L2 领域预训练微调<small>FinBERT / 中文金融 BERT</small></div>
+        <div class="ldesc">需要数千条高质量标注 + 标注规范。语义泛化明显强于词袋，是情绪与隐含语义任务的天花板。注意长文本要切片，别直接截断。</div>
+        <div class="bars">
+          <div class="barline"><span>成本</span><span class="track"><span class="fill f-cost" style="width:62%"></span></span></div>
+          <div class="barline"><span>效果</span><span class="track"><span class="fill f-eff" style="width:82%"></span></span></div>
+        </div>
+      </div>
+      <div class="lrow">
+        <div class="lname">L3 LLM 抽取与打标<small>FEW-SHOT / SCHEMA</small></div>
+        <div class="ldesc">冷启动最强：零标注就能出标签，长文档要素抽取（金额、对手方、触发条件）几乎无法用传统方法替代。但成本、稳定性、可复现性差，必须固定模型版本 + 输出 schema 校验 + 抽样复核，最终蒸馏回 L1/L2。</div>
+        <div class="bars">
+          <div class="barline"><span>成本</span><span class="track"><span class="fill f-cost" style="width:92%"></span></span></div>
+          <div class="barline"><span>效果</span><span class="track"><span class="fill f-eff" style="width:80%"></span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 04 坑 ===== -->
+  <section>
+    <div class="sec-head"><span class="sec-num">04</span><h2>真正会踩的五个坑</h2></div>
+    <p class="sec-sub">这些问题不会让代码报错，只会让结论错。</p>
+
+    <div class="pit">
+      <div class="pitrow">
+        <span class="pitnum">01</span>
+        <div class="pitbody">
+          <h4>前视偏差（leakage）</h4>
+          <p><span class="lbl">典型表现：</span>用抓取时间代替发布时间；把盘后公告当 T 日因子；财报修订版覆盖了原始版；成分股名单用了事后调整的。<span class="fix">对策：</span>全链路 as-of 快照，事件时间戳精确到分，回测时按"信息可得时刻"而非自然日对齐。</p>
+        </div>
+      </div>
+      <div class="pitrow">
+        <span class="pitnum">02</span>
+        <div class="pitbody">
+          <h4>用分类指标交差</h4>
+          <p><span class="lbl">典型表现：</span>情绪三分类 F1 0.85 很漂亮，做成因子后 IC 接近 0。<span class="fix">对策：</span>分类指标只用于筛模型，最终验收看 RankIC / 分层单调性 / 多空收益 / 事件窗 CAR 显著性。两套指标缺一不可。</p>
+        </div>
+      </div>
+      <div class="pitrow">
+        <span class="pitnum">03</span>
+        <div class="pitbody">
+          <h4>标签本身是坏的</h4>
+          <p><span class="lbl">典型表现：</span>两个人标同一批文本一致性只有 0.5，还在调模型参数。<span class="fix">对策：</span>先做 200 条双盲标注定口径，Kappa ≥ 0.7 再开工；能用客观标签（事件类型、金额）就别用主观标签（情绪强弱）。</p>
+        </div>
+      </div>
+      <div class="pitrow">
+        <span class="pitnum">04</span>
+        <div class="pitbody">
+          <h4>把情绪当成收益信号</h4>
+          <p><span class="lbl">典型表现：</span>用情绪绝对水平做因子，样本内有效、样本外崩塌。<span class="fix">对策：</span>只用<b>相对自身历史的异常度</b>（z-score、分位数），配合衰减加权；承认半衰期短，做事件驱动而非持有型信号。</p>
+        </div>
+      </div>
+      <div class="pitrow">
+        <span class="pitnum">05</span>
+        <div class="pitbody">
+          <h4>把转载量当热度</h4>
+          <p><span class="lbl">典型表现：</span>一条重磅新闻被 80 家媒体转载，热度因子直接爆表；小公司被地方媒体报道两次反而无声。<span class="fix">对策：</span>先事件聚类（同一事件归一个 cluster），再在 cluster 层面计数；媒体数只作为传播广度特征单列，不混进情绪。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 05 MVP ===== -->
+  <section>
+    <div class="sec-head"><span class="sec-num">05</span><h2>三天跑通一个最小闭环</h2></div>
+    <p class="sec-sub">别从"搭平台"开始，从一个能出图的问题开始。以下以公告事件为例。</p>
+
+    <div class="mvp">
+      <div class="mcard">
+        <span class="day">DAY 1</span>
+        <h4>把数据变成一张表</h4>
+        <p>抓 3000 条公告标题与正文，正则 + 关键词分出 8 类事件（回购、减持、定增、业绩预告、诉讼、处罚、质押、并购），人工核对 100 条算准确率。这一步通常就能到 85%。</p>
+      </div>
+      <div class="mcard">
+        <span class="day">DAY 2</span>
+        <h4>让标签变成模型</h4>
+        <p>抽样 500 条人工打标，TF-IDF + LightGBM 训分类器，看各类的 PR-AUC；把置信度低的样本挑出来做规则兜底。目标不是刷分，是让长尾类型不漏。</p>
+      </div>
+      <div class="mcard">
+        <span class="day">DAY 3</span>
+        <h4>让模型变成一张图</h4>
+        <p>接行情算 CAR[-1,+5]，按事件类型分组画累计超额收益曲线，标出显著性。这张图就是汇报物，也是面试里最值钱的那一页。</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="closing">
+    <span class="eyebrow2">一句话概括</span>
+    <p>这套活儿的上限不在模型，而在<b>标签口径</b>和<b>时间对齐</b>；下限则由<b>去重</b>和<b>评估方式</b>决定。模型只是中间那一小段。</p>
+  </div>
+
+  <footer>
+    说明：文中阈值为常见经验区间，非行业标准；具体取值应依据自身数据规模与标注质量调整。CAR 指累计超额收益（cumulative abnormal return），以事件窗内实际收益减去基准收益累计得到。
+  </footer>
+
+</div>
+</body>
+</html>
